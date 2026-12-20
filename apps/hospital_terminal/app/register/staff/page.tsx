@@ -46,7 +46,7 @@ export default function RegisterStaffPage() {
       : facility?.type === "clinic"
       ? "Log in with the Clinic / OPD box (4-digit MPIN)."
       : "Log in with the Hospital box (6-digit MPIN).";
-  const err = (m?: string) => (m ? <p className="mc-sub" role="alert" style={{ color: "#b91c1c", margin: "4px 0 0" }}>{m}</p> : null);
+  const err = (m?: string) => (m ? <p role="alert" style={{ color: "#991b1b", background: "#fef2f2", border: "1px solid #fecaca", borderRadius: 8, padding: "6px 10px", margin: "4px 0 0", fontWeight: 600 }}>{m}</p> : null);
 
   const submit = async () => {
     setMsg("");
@@ -98,7 +98,7 @@ export default function RegisterStaffPage() {
         {" · "}New facility: <Link href="/register/facility" style={{ color: "#2563eb", fontWeight: 700 }}>register facility</Link>
       </p>
 
-      {msg && <p style={{ fontWeight: 700 }} role="alert">{msg}</p>}
+      {msg && <p className={`mc-alert ${msg.includes("❌") ? "mc-alert-red" : "mc-alert-green"}`} style={{ fontWeight: 700 }} role="alert">{msg}</p>}
       {done && (
         <div className="mc-alert mc-alert-green">
           <strong style={{ display: "flex", alignItems: "center", gap: 6 }}>

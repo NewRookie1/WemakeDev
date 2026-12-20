@@ -43,6 +43,9 @@ function Chip({ checked, onToggle, children }: { checked: boolean; onToggle: () 
       onClick={(e) => { e.preventDefault(); onToggle(); }}
       style={{
         cursor: "pointer", border: checked ? "2px solid #16a34a" : "1.5px solid #e2e8f0",
+        // Explicit dark text: the page inherits near-white text in dark
+        // themes, which was invisible on the white/light-green chip.
+        color: checked ? "#14532d" : "#1e293b",
         background: checked ? "#dcfce7" : "#fff", borderRadius: 999,
         padding: "6px 12px", fontSize: "0.85rem", fontWeight: 600,
         display: "inline-flex", alignItems: "center", gap: 6,
@@ -224,7 +227,7 @@ export default function RegisterHospitalPage() {
     }
   };
 
-  const err = (m?: string) => m ? <p className="mc-sub" role="alert" style={{ color: "#b91c1c", margin: "4px 0 0" }}>{m}</p> : null;
+  const err = (m?: string) => m ? <p role="alert" style={{ color: "#991b1b", background: "#fef2f2", border: "1px solid #fecaca", borderRadius: 8, padding: "6px 10px", margin: "4px 0 0", fontWeight: 600 }}>{m}</p> : null;
 
   return (
     <main className="mc-page mc-stack" style={{ maxWidth: 860 }}>
@@ -257,7 +260,7 @@ export default function RegisterHospitalPage() {
         <div style={{ height: "100%", width: `${((step + 1) / STEPS.length) * 100}%`, background: "#16a34a", transition: "none" }} />
       </div>
 
-      {msg && <p style={{ fontWeight: 700 }} role="alert">{msg}</p>}
+      {msg && <p className={`mc-alert ${msg.includes("❌") ? "mc-alert-red" : "mc-alert-green"}`} style={{ fontWeight: 700 }} role="alert">{msg}</p>}
       {done && (
         <div className="mc-alert mc-alert-green">
           <strong style={{ display: "flex", alignItems: "center", gap: 6 }}>
