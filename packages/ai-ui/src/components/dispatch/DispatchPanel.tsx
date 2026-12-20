@@ -14,14 +14,19 @@ import IncidentList from "./IncidentList";
 import SosForm from "./SosForm";
 import TrafficPanel from "./TrafficPanel";
 import { useDispatch } from "./useDispatch";
-import { detectLocationOnce } from "@swasthara/core/ai-engine";
+import { DEFAULT_LAT, DEFAULT_LNG } from "@swasthara/core/ai-engine";
 import type { AmbulanceUnit, Pickup } from "./types";
 
-const EMPTY_PICKUP: Pickup = { lat: "", lng: "" };
+/** Dispatch defaults to Mumbai — never auto-redirects to the browser's
+ * GPS/current location. The pickup can still be moved by tapping the map. */
+const DEFAULT_PICKUP: Pickup = {
+  lat: DEFAULT_LAT.toFixed(6),
+  lng: DEFAULT_LNG.toFixed(6),
+};
 
 export default function DispatchPanel() {
   const d = useDispatch();
-  const [pickup, setPickup] = useState<Pickup>(EMPTY_PICKUP);
+  const [pickup, setPickup] = useState<Pickup>(DEFAULT_PICKUP);
   const [pickingFromSos, setPickingFromSos] = useState(false);
   const [manualFocus, setManualFocus] = useState<{
     lat: number;
@@ -30,19 +35,12 @@ export default function DispatchPanel() {
   } | null>(null);
   /** Incident id passed by chat (?incident=INC-001) — selected once loaded. */
   const [arrivedFrom, setArrivedFrom] = useState<string | null>(null);
-  const pickupTouched = useRef(false);
 
   const sosRef = useRef<HTMLDivElement | null>(null);
   const mapWrapRef = useRef<HTMLDivElement | null>(null);
 
-  // Seed the pickup from the shared GPS fix so the console starts on the
-  // patient's real position instead of empty fields / the demo city.
-  useEffect(() => {
-    detectLocationOnce().then((fix) => {
-      if (pickupTouched.current) return;
-      setPickup({ lat: fix.lat.toFixed(6), lng: fix.lng.toFixed(6) });
-    });
-  }, []);
+  // No auto GPS seeding: the pickup stays at the Mumbai default until the
+  // user taps the map, types coords, or presses "My location" in SosForm.
 
   // Arriving from chat: focus the incident that raised us here.
   useEffect(() => {
@@ -64,7 +62,6 @@ export default function DispatchPanel() {
   };
 
   const handlePick = (lat: number, lng: number) => {
-    pickupTouched.current = true;
     setPickup({ lat: String(lat), lng: String(lng) });
     if (pickingFromSos) {
       setPickingFromSos(false);
@@ -73,7 +70,6 @@ export default function DispatchPanel() {
   };
 
   const handlePickupChange = (next: Pickup) => {
-    pickupTouched.current = true;
     setPickup(next);
   };
 
