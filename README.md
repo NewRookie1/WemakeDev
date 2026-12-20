@@ -4,6 +4,8 @@
 
 > **Built on free-tier services:** Next.js · React · MongoDB · PostgreSQL (Neon) · FastAPI · Leaflet/OpenStreetMap · OSRM · Overpass · Uber H3 — no paid map/routing APIs anywhere.
 
+> ⚠️ **Prototype only.** Not for real medical, clinical, or emergency use.
+> AI triage output is not medical advice. Do not enter real patient data.
 ---
 
 ## Table of Contents
