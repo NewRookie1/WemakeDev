@@ -13,7 +13,6 @@ import {
   Send,
   Siren,
 } from "lucide-react";
-import { detectLocationOnce } from "@swasthara/core/ai-engine";
 import { SEV_META, type Pickup, type Severity } from "./types";
 
 export interface SosFormProps {
@@ -45,20 +44,13 @@ export default function SosForm({
   const [severity, setSeverity] = useState<Severity>("critical");
   const [patientName, setPatientName] = useState("");
   const [condition, setCondition] = useState("");
-  const [locating, setLocating] = useState(false);
-
-  /** Fill the pickup from the shared GPS fix (one resolve for the whole app). */
-  async function useMyLocation() {
-    setLocating(true);
-    try {
-      const fix = await detectLocationOnce();
-      onChangePickup({
-        lat: fix.lat.toFixed(6),
-        lng: fix.lng.toFixed(6),
-      });
-    } finally {
-      setLocating(false);
-    }
+  /** "My location" is fixed to the default dispatch location (Mumbai,
+   * via the `city` prop from the server) — it never reads browser GPS. */
+  function useMyLocation() {
+    onChangePickup({
+      lat: city.lat.toFixed(6),
+      lng: city.lng.toFixed(6),
+    });
   }
 
   async function submit(e: FormEvent) {
@@ -104,8 +96,7 @@ export default function SosForm({
         )}
       </div>
       <p className="ai-muted" style={{ marginTop: 0 }}>
-        Use your current location, or tap the map for the pickup point, then
-        dispatch.
+        Pickup defaults to Mumbai — tap the map to move it, then dispatch.
       </p>
 
       <div className="d-sev-row" style={{ margin: "10px 0 12px" }}>
@@ -196,14 +187,13 @@ export default function SosForm({
         <button
           className="ai-btn"
           type="button"
-          onClick={() => void useMyLocation()}
-          disabled={locating}
+          onClick={() => useMyLocation()}
         >
           <span
             style={{ display: "inline-flex", alignItems: "center", gap: 6 }}
           >
             <LocateFixed size={16} aria-hidden="true" />
-            {locating ? "Locating…" : "My location"}
+            My location
           </span>
         </button>
         <button
