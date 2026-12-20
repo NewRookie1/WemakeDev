@@ -1,0 +1,7 @@
+{
+  "input_size": 28,
+  "hidden1_size": 64,
+  "hidden2_size": 32,
+  "output_size": 1,
+  "architecture": "28 -> 64 -> 32 -> 1"
+}

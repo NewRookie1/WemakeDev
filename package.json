@@ -1,0 +1,19 @@
+{
+  "name": "swasthara-platform",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "concurrently \"npm run dev --workspace=apps/ai-chat\" \"npm run dev --workspace=apps/hospital_terminal\"",
+    "build": "npm run build --workspace=apps/ai-chat && npm run build --workspace=apps/hospital_terminal",
+    "start": "concurrently \"npm run start --workspace=apps/ai-chat\" \"npm run start --workspace=apps/hospital_terminal\""
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2",
+    "typescript": "^6.0.3"
+  },
+  "workspaces": [
+    "apps/hospital_terminal",
+    "apps/ai-chat",
+    "packages/*"
+  ]
+}

@@ -1,0 +1,526 @@
+================================================================================
+  PROJECT OPTIMIZATIONS - SwasthCare Platform V0.8
+  Date: 2026-09-21
+  Goal: Make the platform efficient, fast, and production-ready
+================================================================================
+
+Total Optimization Areas: 10 major categories
+Estimated Impact: 40-60% performance improvement, 70-80% faster page loads
+
+================================================================================
+1. FRONTEND PERFORMANCE OPTIMIZATIONS
+================================================================================
+
+  1.1 NEXT.JS BUILD OPTIMIZATION
+  ─────────────────────────────────
+  Current: Standard Next.js build with no optimization
+  Fix:
+    - Enable Turbopack for dev and production builds (faster than Webpack)
+    - Configure next.config.js with:
+        output: 'standalone' (smaller Docker images)
+        experimental: { optimizePackageImports: ['lucide-react', 'shadcn/ui'] }
+        images: { formats: ['image/avif', 'image/webp'] }
+    - Enable SWC minification (default in Next.js 16, verify it's on)
+    - Use dynamic imports for heavy components (maps, charts)
+
+  1.2 CODE SPLITTING & LAZY LOADING
+  ──────────────────────────────────
+  Current: All components load upfront
+  Fix:
+    - Dynamic import for Leaflet maps:
+        const MapView = dynamic(() => import('@/components/MapView'), { ssr: false })
+    - Dynamic import for dashboard charts and heavy UI
+    - React.lazy() for route-level code splitting
+    - Lazy load modals and dialogs
+
+  1.3 STATIC ASSET OPTIMIZATION
+  ──────────────────────────────
+  Current: Unoptimized images and assets
+  Fix:
+    - Use Next.js <Image> component for automatic optimization
+    - Serve images in AVIF/WebP formats
+    - Implement responsive images with srcset
+    - Compress SVGs with SVGO
+    - Bundle CSS with PurgeCSS to remove unused styles
+    - Preload critical fonts, lazy load others
+    - Use font-display: swap for web fonts
+
+  1.4 CLIENT-SIDE DATA FETCHING
+  ─────────────────────────────
+  Current: Full page reloads or unnecessary re-fetches
+  Fix:
+    - Implement SWR or React Query for data fetching
+    - Add stale-while-revalidate caching strategy
+    - Prefetch routes on hover (Next.js Link prefetch)
+    - Use React Server Components where possible (reduce client JS)
+    - Debounce search inputs (300ms delay)
+    - Implement infinite scrolling for patient lists
+
+  1.5 REDUCE JAVASCRIPT BUNDLE SIZE
+  ──────────────────────────────────
+  Current: Large bundle with unused libraries
+  Fix:
+    - Analyze bundle with @next/bundle-analyzer
+    - Replace moment.js with date-fns (saves ~200KB)
+    - Replace lodash with lodash-es (tree-shakeable)
+    - Remove unused shadcn/ui components
+    - Use dynamic imports for heavy libraries
+    - Target: < 200KB initial JS bundle per app
+
+================================================================================
+2. BACKEND API OPTIMIZATIONS
+================================================================================
+
+  2.1 DATABASE QUERY OPTIMIZATION
+  ────────────────────────────────
+  Current: N+1 queries, missing indexes
+  Fix:
+    - Add compound indexes for common query patterns:
+        { facilityId: 1, role: 1 }
+        { facilityId: 1, status: 1 }
+        { patientId: 1 }
+        { phone: 1 }
+    - Use Mongoose .populate() with select() to limit fields
+    - Implement query result caching with Redis
+    - Use aggregation pipelines instead of multiple queries
+    - Enable MongoDB query profiling in development
+
+  2.2 API RESPONSE OPTIMIZATION
+  ──────────────────────────────
+  Current: Full object responses, no pagination
+  Fix:
+    - Implement pagination for all list endpoints:
+        GET /api/patients?page=1&limit=20&sort=-createdAt
+    - Use field projection (only return needed fields)
+    - Implement ETags for conditional requests
+    - Add response compression (gzip/brotli)
+    - Use HTTP/2 server push for critical resources
+    - Implement API response caching headers
+
+  2.3 AI ENGINE OPTIMIZATION
+  ───────────────────────────
+  Current: ML models loaded per-request or inefficiently
+  Fix:
+    - Pre-load all ML models at startup (GNN, ANN, Decision Tree)
+    - Use async/await for all database operations in FastAPI
+    - Implement model prediction caching (Redis, TTL: 1 hour)
+    - Batch inference for multiple patients
+    - Use NumPy vectorization instead of Python loops
+    - Profile and optimize the 28-feature ANN computation
+    - Consider ONNX Runtime for faster inference
+
+  2.4 CONNECTION POOLING
+  ──────────────────────
+  Current: New connection per request (potential)
+  Fix:
+    - Configure Mongoose connection pool:
+        mongoose.connect(uri, { maxPoolSize: 10, minPoolSize: 2 })
+    - Configure SQLAlchemy engine pool:
+        engine = create_engine(url, pool_size=20, max_overflow=10)
+    - Reuse HTTP sessions for external API calls (httpx AsyncClient)
+    - Implement connection health checks
+
+  2.5 RATE LIMITING & THROTTLING
+  ───────────────────────────────
+  Current: No rate limiting on API endpoints
+  Fix:
+    - Implement per-IP rate limiting:
+        * Public endpoints: 100 req/min
+        * Authenticated: 500 req/min
+        * AI engine: 30 req/min per user
+    - Use sliding window algorithm
+    - Return proper 429 responses with Retry-After header
+    - Implement circuit breaker for external API calls
+
+================================================================================
+3. INFRASTRUCTURE OPTIMIZATIONS
+================================================================================
+
+  3.1 DOCKER OPTIMIZATION
+  ────────────────────────
+  Current: Basic Dockerfiles
+  Fix:
+    - Multi-stage builds to reduce image size:
+        Stage 1: Build (node:20-alpine)
+        Stage 2: Production (node:20-alpine, copy only dist)
+    - Use .dockerignore to exclude node_modules, .env, .git
+    - Pin base image versions for reproducibility
+    - Use alpine-based images (smaller attack surface)
+    - Layer caching for faster rebuilds
+    - Target: < 150MB per Next.js app image
+
+  3.2 PROCESS MANAGEMENT
+  ──────────────────────
+  Current: Basic start scripts
+  Fix:
+    - Use PM2 for Node.js process management:
+        * Cluster mode for multi-core utilization
+        * Auto-restart on crash
+        * Memory limits per process
+        * Log rotation
+    - Configure Node.js --max-old-space-size appropriately
+    - Enable HTTP/2 in production
+
+  3.3 CACHING STRATEGY
+  ─────────────────────
+  Current: No multi-layer caching
+  Fix:
+    - Layer 1: Browser cache (Cache-Control headers)
+    - Layer 2: CDN cache (Cloud CDN / Cloudflare)
+    - Layer 3: Application cache (Redis)
+    - Layer 4: Database query cache
+    - Layer 5: Static file cache (nginx/CDN)
+    - Implement cache invalidation strategy:
+        * Patient data: invalidate on update
+        * Facility data: invalidate every 5 minutes
+        * Static assets: immutable (hash in filename)
+
+  3.4 CONTENT DELIVERY
+  ────────────────────
+  Current: Direct server delivery
+  Fix:
+    - Serve all static assets via CDN
+    - Implement proper cache headers:
+        * Immutable assets: Cache-Control: max-age=31536000, immutable
+        * HTML pages: Cache-Control: no-cache (always revalidate)
+        * API responses: Cache-Control: private, max-age=0
+    - Use Brotli compression (better than gzip)
+    - Preconnect to external origins (fonts, APIs)
+
+================================================================================
+4. SECURITY OPTIMIZATIONS (CRITICAL)
+================================================================================
+
+  4.1 SECRET MANAGEMENT
+  ──────────────────────
+  Current: .env files with hardcoded production secrets
+  Fix:
+    - IMMEDIATE: Rotate all exposed secrets (see HARDCODED_PASSWORDS_AUDIT.txt)
+    - Move to Google Secret Manager or HashiCorp Vault
+    - Implement secret rotation schedule (90 days)
+    - Never commit .env files (add to .gitignore)
+    - Use .env.example with "REPLACE_ME" placeholders only
+    - Implement secret scanning in CI/CD pipeline
+
+  4.2 AUTHENTICATION HARDENING
+  ────────────────────────────
+  Current: BYPASS_AUTH=true, simple MPIN auth
+  Fix:
+    - Set BYPASS_AUTH=false for all environments except local dev
+    - Implement rate limiting on MPIN attempts (5 per 15 min)
+    - Add account lockout after 10 failed attempts
+    - Implement session rotation on privilege escalation
+    - Add CSRF protection for all state-changing operations
+    - Implement Content-Security-Policy headers
+
+  4.3 INPUT VALIDATION
+  ─────────────────────
+  Current: Basic validation
+  Fix:
+    - Validate all API inputs with Zod schemas
+    - Sanitize HTML inputs to prevent XSS
+    - Use parameterized queries (already using Mongoose, good)
+    - Implement request size limits (10MB max)
+    - Validate file uploads (type, size, content)
+    - Use helmet.js for security headers
+
+  4.4 ENCRYPTION
+  ──────────────
+  Current: TLS in transit only
+  Fix:
+    - Encrypt sensitive fields at rest (Aadhaar, phone, medical records)
+    - Use AES-256-GCM for field-level encryption
+    - Implement key rotation for encryption keys
+    - Use KMS for key management
+    - Hash MPINs with bcrypt (verify this is done)
+
+================================================================================
+5. CODE QUALITY OPTIMIZATIONS
+================================================================================
+
+  5.1 TYPE SAFETY
+  ───────────────
+  Current: Inconsistent TypeScript usage
+  Fix:
+    - Enable strict TypeScript in all tsconfig.json:
+        "strict": true
+        "noUncheckedIndexedAccess": true
+        "noImplicitReturns": true
+    - Define interfaces for all API responses
+    - Use Zod for runtime validation + type inference
+    - Remove all 'any' types (search and replace)
+
+  5.2 ERROR HANDLING
+  ──────────────────
+  Current: Inconsistent error handling
+  Fix:
+    - Implement global error boundary in React
+    - Standardize API error responses:
+        { error: { code: string, message: string, details?: any } }
+    - Implement try-catch in all async functions
+    - Use custom error classes (AppError, ValidationError, NotFoundError)
+    - Add error logging to Cloud Logging
+    - Never expose stack traces to clients
+
+  5.3 CODE CONSISTENCY
+  ────────────────────
+  Current: Mixed coding styles across apps
+  Fix:
+    - Add ESLint config at root with shared rules
+    - Add Prettier config for formatting
+    - Run lint-staged on pre-commit
+    - Standardize naming conventions:
+        * Components: PascalCase
+        * Functions: camelCase
+        * Files: kebab-case
+        * Constants: UPPER_SNAKE_CASE
+
+  5.4 TESTING
+  ────────────
+  Current: Only load_test.py exists, no frontend tests
+  Fix:
+    - Add unit tests with Vitest (faster than Jest):
+        * Test all API routes
+        - Test ML model predictions
+        * Test utility functions
+    - Add integration tests:
+        * Test full patient flow
+        * Test inter-service communication
+    - Add E2E tests with Playwright:
+        * Test login/auth flow
+        * Test patient registration
+        * Test AI chat flow
+    - Target: 80% code coverage minimum
+    - Add test scripts to package.json
+
+  5.5 DOCUMENTATION
+  ─────────────────
+  Current: Minimal inline documentation
+  Fix:
+    - Add JSDoc comments to all public functions
+    - Generate API documentation with Swagger/OpenAPI
+    - Document environment variables in README
+    - Add architecture decision records (ADRs)
+    - Document deployment procedures
+
+================================================================================
+6. DATABASE OPTIMIZATIONS
+================================================================================
+
+  6.1 MONGODB OPTIMIZATIONS
+  ──────────────────────────
+  Fix:
+    - Create proper indexes for all query patterns
+    - Use lean() queries when full Mongoose docs not needed:
+        await User.find({ role: 'doctor' }).lean()
+    - Implement read preferences for reporting queries
+    - Use change streams for real-time updates (bed status, patient queue)
+    - Implement soft deletes (deletedAt timestamp) for audit trail
+    - Use MongoDB transactions for multi-document operations
+
+  6.2 POSTGRESQL OPTIMIZATIONS (AI Engine)
+  ─────────────────────────────────────────
+  Fix:
+    - Add indexes for allocation queries
+    - Use EXPLAIN ANALYZE to find slow queries
+    - Implement connection pooling (PgBouncer)
+    - Use prepared statements for repeated queries
+    - Implement read replicas for analytics queries
+    - Partition tables by date for historical data
+
+  6.3 DATA ARCHIVAL
+  ──────────────────
+  Fix:
+    - Archive patient data older than 7 years to cold storage
+    - Implement TTL indexes for temporary data (sessions, tokens)
+    - Move old logs to Cloud Storage (Nearline/Coldline)
+    - Compress historical data
+
+================================================================================
+7. MONITORING & OBSERVABILITY OPTIMIZATIONS
+================================================================================
+
+  7.1 APPLICATION PERFORMANCE MONITORING
+  ───────────────────────────────────────
+  Fix:
+    - Add custom metrics for:
+        * Patient registration time
+        * AI diagnosis latency
+        * Bed allocation time
+        * Pharmacy order processing time
+    - Implement distributed tracing (OpenTelemetry)
+    - Add performance budgets to CI/CD
+
+  7.2 LOGGING IMPROVEMENTS
+  ─────────────────────────
+  Fix:
+    - Use structured JSON logging everywhere
+    - Add correlation IDs to track requests across services
+    - Implement log levels properly (debug, info, warn, error)
+    - Never log sensitive patient data (PII)
+    - Add request/response logging for API debugging
+
+  7.3 ALERTING
+  ────────────
+  Fix:
+    - Set up alerting for:
+        * Error rate > 1%
+        * Response time p99 > 2s
+        * Database connection pool > 80%
+        * Memory usage > 85%
+        * Disk usage > 80%
+    - Implement escalation policies
+    - Add runbooks for common alerts
+
+================================================================================
+8. USER EXPERIENCE OPTIMIZATIONS
+================================================================================
+
+  8.1 PERFORMANCE UX
+  ───────────────────
+  Fix:
+    - Add loading skeletons instead of spinners
+    - Implement optimistic UI updates
+    - Add proper error states with retry buttons
+    - Implement offline support with service workers
+    - Add page transitions with loading indicators
+    - Prefetch next pages based on user behavior
+
+  8.2 ACCESSIBILITY
+  ──────────────────
+  Fix:
+    - Add ARIA labels to all interactive elements
+    - Ensure keyboard navigation works
+    - Add proper color contrast ratios (WCAG AA)
+    - Add skip navigation links
+    - Test with screen readers (NVDA, VoiceOver)
+    - Add focus management for modals
+
+  8.3 RESPONSIVE DESIGN
+  ──────────────────────
+  Fix:
+    - Test all pages on mobile, tablet, desktop
+    - Implement responsive tables (horizontal scroll on mobile)
+    - Optimize touch targets for mobile (min 44px)
+    - Test with slow 3G network throttling
+    - Implement responsive typography
+
+================================================================================
+9. DEPLOYMENT OPTIMIZATIONS
+================================================================================
+
+  9.1 CI/CD PIPELINE
+  ───────────────────
+  Fix:
+    - Implement parallel test execution
+    - Add security scanning (Snyk, Trivy) to pipeline
+    - Implement blue-green deployments
+    - Add automated rollback on failed health checks
+    - Implement canary deployments for AI engine updates
+    - Cache Docker layers in CI/CD
+
+  9.2 ZERO-DOWNTIME DEPLOYMENTS
+  ──────────────────────────────
+  Fix:
+    - Implement health check endpoints:
+        GET /health -> { status: 'ok', db: 'connected' }
+    - Configure rolling updates with max unavailable: 25%
+    - Implement pre-stop hooks for graceful shutdown
+    - Use Kubernetes readiness/liveness probes
+    - Implement database migration versioning
+
+  9.3 ENVIRONMENT MANAGEMENT
+  ───────────────────────────
+  Fix:
+    - Separate dev/staging/production environments
+    - Use feature flags for gradual rollouts
+    - Implement environment-specific configs
+    - Use Infrastructure as Code (Terraform)
+
+================================================================================
+10. SPECIFIC CODE-LEVEL FIXES
+================================================================================
+
+  10.1 REMOVE DUPLICATE .env FILES
+  ─────────────────────────────────
+  Current: Same secrets copied across 6 .env files
+  Fix:
+    - Use a single root .env file for shared secrets
+    - Use workspace-specific .env.local for app-specific values
+    - Implement env validation at startup (zod schema)
+    - Example:
+        const envSchema = z.object({
+          MONGODB_URI: z.string().url(),
+          NEXTAUTH_SECRET: z.string().min(32),
+          ...
+        })
+        envSchema.parse(process.env)
+
+  10.2 FIX THE WORKSPACE CONFIGURATION
+  ──────────────────────────────────────
+  Current: hospital_terminal is NOT in root package.json workspaces
+  Fix:
+    - Add "apps/hospital_terminal" to root package.json workspaces
+    - This enables shared dependencies and consistent versions
+
+  10.3 STANDARDIZE STARTUP SCRIPTS
+  ──────────────────────────────────
+  Current: close_everything.bat and start_everything.bat
+  Fix:
+    - Replace batch files with cross-platform Node.js scripts
+    - Use concurrently or npm-run-all for parallel dev servers
+    - Add health checks after startup
+    - Implement proper shutdown handling
+
+  10.4 REMOVE EXTERNAL API DEPENDENCIES
+  ──────────────────────────────────────
+  Current: OSRM, Nominatim, Overpass API (free, rate-limited)
+  Fix:
+    - Cache geocoding results aggressively (24 hour TTL)
+    - Cache routing results (1 hour TTL)
+    - Cache facility search results (5 min TTL)
+    - Implement fallback to Google Maps API if rate limited
+    - Add circuit breaker for external API calls
+
+================================================================================
+PRIORITY RANKING (Implement in Order)
+================================================================================
+
+  Priority | Optimization                        | Impact  | Effort
+  ---------|-------------------------------------|---------|--------
+  P0       | Rotate all hardcoded secrets        | CRITICAL| Low
+  P0       | Fix .gitignore for secrets          | CRITICAL| Low
+  P0       | Enable BYPASS_AUTH=false            | CRITICAL| Low
+  P1       | Database indexing                   | High    | Low
+  P1       | Enable compression (gzip/brotli)    | High    | Low
+  P1       | Add rate limiting                   | High    | Medium
+  P1       | Connection pooling                  | High    | Medium
+  P2       | Code splitting / lazy loading       | High    | Medium
+  P2       | CDN for static assets               | High    | Medium
+  P2       | Redis caching layer                 | High    | Medium
+  P2       | API pagination                      | Medium  | Medium
+  P3       | Bundle size optimization            | Medium  | Medium
+  P3       | Docker multi-stage builds           | Medium  | Low
+  P3       | Error handling standardization      | Medium  | Medium
+  P3       | Add unit/integration tests          | High    | High
+  P4       | TypeScript strict mode              | Medium  | High
+  P4       | ESLint/Prettier standardization     | Medium  | Medium
+  P4       | Accessibility improvements          | Medium  | High
+  P4       | Monitoring/alerting setup           | High    | High
+
+================================================================================
+ESTIMATED TIMELINE
+================================================================================
+
+  Week 1:  P0 security fixes + P1 quick wins
+  Week 2:  P1 database optimizations + connection pooling
+  Week 3:  P2 caching + CDN + code splitting
+  Week 4:  P2 API pagination + rate limiting
+  Week 5:  P3 Docker + error handling + bundle optimization
+  Week 6:  P3 testing setup
+  Week 7:  P4 TypeScript strict + linting
+  Week 8:  P4 monitoring + accessibility
+
+================================================================================
+END OF OPTIMIZATIONS DOCUMENT
+================================================================================

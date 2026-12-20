@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <title>Case Study Icon</title>
+  <desc>Vector icon showing a case study document with a magnifying glass, chart, and checklist.</desc>
+
+  <!-- Document -->
+  <path d="M112 54h214l74 74v326c0 18-14 32-32 32H112c-18 0-32-14-32-32V86c0-18 14-32 32-32z"
+        fill="#24466d"/>
+  <path d="M326 54v74h74" fill="#6f9bc7"/>
+  <path d="M326 54l74 74h-58c-9 0-16-7-16-16V54z" fill="#9fc0df"/>
+
+  <!-- Document heading -->
+  <rect x="126" y="150" width="142" height="16" rx="8" fill="#24466d"/>
+  <rect x="126" y="180" width="214" height="10" rx="5" fill="#a9bfd8"/>
+
+  <!-- Case study chart -->
+  <rect x="126" y="224" width="194" height="108" rx="12" fill="#eef4f9"/>
+  <path d="M148 306h150" stroke="#8ca9c4" stroke-width="6" stroke-linecap="round"/>
+  <path d="M156 292l30-32 27 18 38-42 30 23"
+        fill="none" stroke="#2f8ee3" stroke-width="9"
+        stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="186" cy="260" r="7" fill="#ffb82e"/>
+  <circle cx="213" cy="278" r="7" fill="#ffb82e"/>
+  <circle cx="251" cy="236" r="7" fill="#ffb82e"/>
+  <circle cx="281" cy="259" r="7" fill="#ffb82e"/>
+
+  <!-- Checklist -->
+  <rect x="126" y="356" width="20" height="20" rx="4" fill="#2f8ee3"/>
+  <path d="M131 366l5 5 10-12" fill="none" stroke="white" stroke-width="4"
+        stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="158" y="360" width="156" height="11" rx="5.5" fill="#a9bfd8"/>
+
+  <rect x="126" y="394" width="20" height="20" rx="4" fill="#2f8ee3"/>
+  <path d="M131 404l5 5 10-12" fill="none" stroke="white" stroke-width="4"
+        stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="158" y="398" width="128" height="11" rx="5.5" fill="#a9bfd8"/>
+
+  <!-- Magnifying glass -->
+  <circle cx="350" cy="350" r="62" fill="#f9fbfd" stroke="#24466d" stroke-width="16"/>
+  <circle cx="350" cy="350" r="39" fill="#dcecf8"/>
+  <path d="M394 394l55 55" stroke="#24466d" stroke-width="22" stroke-linecap="round"/>
+  <path d="M330 350l14 14 28-31" fill="none" stroke="#2f8ee3"
+        stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

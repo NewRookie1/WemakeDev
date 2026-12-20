@@ -1,0 +1,7 @@
+@import "tailwindcss";
+/* NearbyHealthcare/MapPanel live in the shared ai-ui package (outside this
+   app dir) — without this, Tailwind auto-detection misses every utility
+   class they use (flex-col, grid-cols-5, h-[70vh], ...) and the nearby
+   page layout/map container collapse. */
+@source "../../../packages/ai-ui/src";
+@import "@swasthara/ui/styles.css";

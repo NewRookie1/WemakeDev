@@ -1,0 +1,20 @@
+{
+  "name": "@swasthara/core",
+  "version": "1.0.0",
+  "private": true,
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "default": "./src/index.ts"
+    },
+    "./ai-engine": {
+      "types": "./src/ai-engine.ts",
+      "default": "./src/ai-engine.ts"
+    }
+  },
+  "dependencies": {
+    "bcryptjs": "^3.0.3",
+    "mongoose": "^9.3.0",
+    "next-auth": "^4.24.13"
+  }
+}

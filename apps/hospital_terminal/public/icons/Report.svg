@@ -1,0 +1,90 @@
+<svg xmlns="http://www.w3.org/2000/svg"
+     viewBox="0 0 512 512"
+     width="512"
+     height="512">
+
+  <g fill="none" stroke="#123F73" stroke-width="18"
+     stroke-linecap="round" stroke-linejoin="round">
+
+    <!-- Microscope arm -->
+    <path fill="#123F73"
+      d="M330 160
+         C390 195 425 260 425 330
+         C425 395 385 440 330 455
+         L285 455
+         L285 420
+         C335 405 350 370 350 325
+         C350 280 325 240 285 220 Z"
+      stroke="none"/>
+
+    <!-- Microscope tube -->
+    <path fill="#4A96DD" stroke="#123F73"
+      d="M155 65 L245 115 L205 210 L115 160 Z"/>
+
+    <!-- Eyepiece -->
+    <path fill="#123F73" stroke="none"
+      d="M150 45 L225 85 L238 60 L163 20 Z"/>
+
+    <!-- Eyepiece connector -->
+    <path fill="#9CCDF2" stroke="#123F73"
+      d="M158 65 L230 103 L216 125 L145 87 Z"/>
+
+    <!-- Focus knob -->
+    <circle cx="255" cy="165" r="35"
+      fill="#123F73"/>
+    <circle cx="255" cy="165" r="16"
+      fill="#D9E4ED" stroke="none"/>
+
+    <!-- Objective holder -->
+    <path fill="#123F73" stroke="none"
+      d="M115 160 L205 210 L185 240 L95 190 Z"/>
+
+    <!-- Objective lenses -->
+    <path fill="#123F73" stroke="none"
+      d="M105 185 L135 202 L115 235 L85 218 Z"/>
+    <path fill="#123F73" stroke="none"
+      d="M155 213 L185 230 L165 263 L135 246 Z"/>
+
+    <!-- Stage -->
+    <rect x="95" y="285"
+      width="270" height="45"
+      rx="12"
+      fill="#123F73"
+      stroke="none"/>
+
+    <!-- Slide -->
+    <rect x="125" y="275"
+      width="190" height="22"
+      rx="10"
+      fill="#A9DDF7"
+      stroke="none"/>
+
+    <!-- Condenser -->
+    <path fill="#123F73" stroke="none"
+      d="M180 330 L275 330 L250 365 L205 365 Z"/>
+
+    <!-- Light -->
+    <ellipse cx="228" cy="390"
+      rx="42" ry="20"
+      fill="#A9DDF7"
+      stroke="none"/>
+
+    <!-- Base support -->
+    <path fill="#123F73" stroke="none"
+      d="M185 350 L270 350 L270 435 L185 435 Z"/>
+
+    <!-- Base -->
+    <rect x="70" y="430"
+      width="370" height="45"
+      rx="22"
+      fill="#123F73"
+      stroke="none"/>
+
+    <rect x="55" y="470"
+      width="400" height="25"
+      rx="12"
+      fill="#123F73"
+      stroke="none"/>
+
+  </g>
+</svg>

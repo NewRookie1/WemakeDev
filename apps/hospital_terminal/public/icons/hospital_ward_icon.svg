@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <title>Hospital Ward Bed Icon</title>
+  <g fill="#000000">
+    <!-- Medical cross badge -->
+    <path fill-rule="evenodd" d="
+      M196 0
+      A87 87 0 1 1 196 174
+      A87 87 0 1 1 196 0
+      M177 39 H215 V68 H244 V106 H215 V135 H177 V106 H148 V68 H177 Z"/>
+
+    <!-- Bed headboard -->
+    <path d="M28 166
+             C28 156.6 34.6 149 43 149
+             C51.4 149 58 156.6 58 166
+             V345 H484 V377 H58
+             C41.4 377 28 363.6 28 347 Z"/>
+
+    <!-- Pillow / raised back section -->
+    <path d="M72 339 V214
+             C72 202 86 197 95 206
+             L168 276
+             H229 V339 Z"/>
+
+    <!-- Mattress -->
+    <path d="M243 339 V254
+             C243 247 248 242 255 243
+             L474 262
+             C480 263 485 268 485 275
+             V339 Z"/>
+
+    <!-- Lower bed frame -->
+    <path d="M58 385 H454 V418 H58 Z"/>
+    <path d="M58 418 H72 V471 H58 Z"/>
+    <path d="M440 418 H454 V471 H440 Z"/>
+
+    <!-- Wheels -->
+    <circle cx="65" cy="491" r="21"/>
+    <circle cx="447" cy="491" r="21"/>
+  </g>
+</svg>

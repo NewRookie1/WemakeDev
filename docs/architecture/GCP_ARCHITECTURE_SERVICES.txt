@@ -1,0 +1,539 @@
+================================================================================
+  GOOGLE CLOUD PLATFORM - ARCHITECTURE & SERVICES RECOMMENDATION
+  SwasthCare Platform V0.8
+  Date: 2026-09-21
+================================================================================
+
+This document outlines the Google Cloud services needed to make the SwasthCare
+platform production-grade, robust, and capable of handling extreme load.
+
+================================================================================
+CURRENT ARCHITECTURE (Baseline)
+================================================================================
+
+  6 Next.js Frontend Apps:
+    - hospital_terminal (port 3000) - Hospital staff dashboard
+    - register           (port 3001) - Patient registration
+    - ai-chat            (port 3003) - AI symptom checker
+    - pharmacy           (port 3004) - Pharmacy management
+    - hub                (port 3005) - Operations hub
+    - superadmin         (port 3006) - Super admin panel
+
+  1 Python Backend Service:
+    - ai-engine (FastAPI + Flask) - ML/AI engine with GNN/ANN/Decision Tree
+
+  2 Databases:
+    - MongoDB Atlas (shared across all 6 Next.js apps)
+    - Neon PostgreSQL (AI engine only)
+
+  External APIs:
+    - OpenStreetMap (Nominatim geocoding, Overpass facility search)
+    - OSRM (routing)
+    - IP Geolocation API
+
+================================================================================
+RECOMMENDED GCP SERVICES - BY CATEGORY
+================================================================================
+
+────────────────────────────────────────────────────────────────────────────────
+A. COMPUTE & CONTAINER ORCHESTRATION
+────────────────────────────────────────────────────────────────────────────────
+
+  1. GOOGLE KUBERNETES ENGINE (GKE)
+     Why:   Container orchestration for all 7 services
+     Use:   Deploy all Next.js apps and Python AI engine as containers
+     Config:
+       - Autopilot mode for automatic scaling (recommended for start)
+       - Or Standard mode with node pools for cost optimization
+       - Min 3 nodes, Max 50+ nodes depending on load
+       - e2-standard-4 (4 vCPU, 16GB) for Next.js apps
+       - e2-standard-8 (8 vCPU, 32GB) for AI engine (ML inference)
+     Load Handling:
+       - Horizontal Pod Autoscaler (HPA): scale pods 2-20 per service
+       - Cluster Autoscaler: add/remove nodes based on pending pods
+       - Pod Disruption Budgets: ensure uptime during rolling updates
+
+  2. CLOUD RUN (Alternative for simpler deployment)
+     Why:   Serverless containers, auto-scales to zero
+     Use:   Good for ai-chat, register, pharmacy (lower traffic services)
+     Config:
+       - CPU always allocated for AI engine (can't cold-start ML models)
+       - Min instances: 2 (for health apps), 0-1 for others
+       - Max instances: 100+
+       - Concurrency: 80 per instance
+       - Request timeout: 300s for AI engine, 60s for web apps
+
+  3. CLOUD BUILD
+     Why:   CI/CD pipeline for automated builds and deployments
+     Use:   Build Docker images, run tests, deploy to GKE/Cloud Run
+     Config:
+       - Trigger on push to main/develop branches
+       - Multi-stage builds for smaller images
+       - Vulnerability scanning with Container Analysis
+
+  4. ARTIFACT REGISTRY
+     Why:   Store Docker images privately
+     Use:   All container images for the 7 services
+     Config:
+       - Docker format repository
+       - Vulnerability scanning enabled
+       - Image cleanup policies (keep last 10 tags)
+
+────────────────────────────────────────────────────────────────────────────────
+B. DATABASES & DATA MANAGEMENT
+────────────────────────────────────────────────────────────────────────────────
+
+  5. CLOUD DATABASE FOR MONGODB (Firestore in Datastore mode alternative)
+     Why:   Replace MongoDB Atlas with managed GCP solution
+     Use:   Primary database for all hospital apps (patients, users, etc.)
+     Config:
+       - M10+ tier for production (dedicated resources)
+       - Multi-zone replication for high availability
+       - Auto-scaling storage
+       - Backups: continuous, point-in-time recovery
+       - Encryption at rest with Customer-Managed Encryption Keys (CMEK)
+     Load Handling:
+       - Read replicas for read-heavy workloads
+       - Connection pooling via Prisma/ Mongoose connection limits
+       - Indexes on frequently queried fields (facilityId, patientId, role)
+
+  6. CLOUD SQL (PostgreSQL)
+     Why:   Replace Neon PostgreSQL with managed GCP solution
+     Use:   AI engine database (allocations, facilities, ambulances)
+     Config:
+       - db-custom-4-16384 (4 vCPU, 16GB RAM) minimum
+       - High availability configuration (regional)
+       - Read replicas for analytics queries
+       - Automated backups with point-in-time recovery
+       - Cloud SQL Auth Proxy for secure connections
+     Load Handling:
+       - Connection pooling with PgBouncer
+       - Read replicas distribute read load
+       - Query performance insights for slow query optimization
+
+  7. CLOUD SPANNER (Alternative for extreme scale)
+     Why:   Global distributed database with strong consistency
+     Use:   If platform needs global reach with ACID transactions
+     Config:
+       - 3-node configuration minimum
+       - Multi-region for global availability
+       - Interleaved tables for healthcare data relationships
+
+  8. MEMORYSTORE (Redis)
+     Why:   In-memory caching for session management and hot data
+     Use:   Cache frequent queries, session tokens, AI model predictions
+     Config:
+       - Standard tier with 5GB+ memory
+       - High availability with automatic failover
+       - eviction policy: allkeys-lru
+     Caching Strategy:
+       - User sessions and auth tokens (TTL: 30 min)
+       - Frequently accessed patient records (TTL: 5 min)
+       - Facility/bed availability data (TTL: 30 sec)
+       - AI model predictions for common symptoms (TTL: 1 hour)
+       - Geocoding results (TTL: 24 hours)
+
+────────────────────────────────────────────────────────────────────────────────
+C. LOAD BALANCING & TRAFFIC MANAGEMENT
+────────────────────────────────────────────────────────────────────────────────
+
+  9. GLOBAL EXTERNAL HTTP(S) LOAD BALANCER
+     Why:   Single entry point for all frontend traffic
+     Use:   Route traffic to appropriate services based on path/host
+     Config:
+       - SSL/TLS termination with managed certificates
+       - URL map rules:
+           /              -> hospital_terminal
+           /register/*    -> register app
+           /chat/*        -> ai-chat app
+           /pharmacy/*    -> pharmacy app
+           /hub/*         -> hub app
+           /admin/*       -> superadmin app
+           /api/ai/*      -> ai-engine backend
+       - Cloud CDN integration for static assets
+       - Cloud Armor WAF for DDoS protection
+
+  10. INTERNAL HTTP(S) LOAD BALANCER
+      Why:   Internal service-to-service communication
+      Use:   AI engine, database connections, internal APIs
+      Config:
+        - Private VPC network
+        - Health checks for all backend services
+
+  11. CLOUD CDN
+      Why:   Cache static content at edge locations
+      Use:   Next.js static assets, images, fonts, JS bundles
+      Config:
+        - Cache static assets (JS, CSS, images) - TTL: 1 year
+        - Cache API responses for public data - TTL: 5 min
+        - Bypass cache for authenticated requests
+        - Signed URLs for sensitive patient data downloads
+
+────────────────────────────────────────────────────────────────────────────────
+D. SECURITY & IDENTITY
+────────────────────────────────────────────────────────────────────────────────
+
+  12. SECRET MANAGER
+      Why:   Centralized secret management (replaces .env files)
+      Use:   Store all database credentials, API keys, JWT secrets
+      Config:
+        - Versioning enabled for secret rotation
+        - IAM roles per service (least privilege)
+        - Audit logging for all secret access
+        - Automatic rotation for database passwords
+      Implementation:
+        - Replace all MONGODB_URI, NEXTAUTH_SECRET, etc. with Secret Manager
+        - Use Workload Identity for GKE pod access to secrets
+        - Cloud Run service accounts with secret access
+
+  13. CLOUD ARMOR
+      Why:   WAF and DDoS protection
+      Use:   Protect against OWASP Top 10, rate limiting, geo-blocking
+      Config:
+        - Pre-configured WAF rules (OWASP Top 10)
+        - Rate limiting: 100 requests/minute per IP
+        - Bot management
+        - Adaptive protection with ML-based threat detection
+        - Block traffic from sanctioned countries
+
+  14. IDENTITY-AWARE PROXY (IAP)
+      Why:   Zero-trust access to admin panels
+      Use:   Protect superadmin, hub dashboards from unauthorized access
+      Config:
+        - OAuth 2.0 login for admin panels
+        - Context-aware access policies
+        - IP allowlisting for internal tools
+
+  15. CLOUD IAM
+      Why:   Fine-grained access control
+      Use:   Service accounts for each microservice
+      Config:
+        - One service account per service
+        - Workload Identity for GKE
+        - Minimal permissions (no Editor/Owner roles)
+        - Regular access reviews
+
+  16. VPC SERVICE CONTROLS
+      Why:   Prevent data exfiltration
+      Use:   Boundary around healthcare data resources
+      Config:
+        - Service perimeter around databases
+        - VPC Flow Logs for network monitoring
+
+────────────────────────────────────────────────────────────────────────────────
+E. MONITORING, LOGGING & OBSERVABILITY
+────────────────────────────────────────────────────────────────────────────────
+
+  17. CLOUD MONITORING
+      Why:   Metrics, alerts, dashboards
+      Use:   Monitor all services, databases, infrastructure
+      Config:
+        - Custom dashboards for:
+            * Request rate per service
+            * Error rates (4xx, 5xx)
+            * Response latency (p50, p95, p99)
+            * Database connection pool usage
+            * Memory/CPU utilization
+            * Active user sessions
+        - Alerting policies:
+            * Error rate > 1% for 5 minutes
+            * Latency p99 > 2 seconds for 5 minutes
+            * CPU > 80% for 10 minutes
+            * Memory > 85% for 5 minutes
+            * Database connections > 80% pool
+        - Uptime checks for all public endpoints
+
+  18. CLOUD LOGGING
+      Why:   Centralized log management
+      Use:   Application logs, access logs, audit trails
+      Config:
+        - Structured JSON logging for all services
+        - Log-based metrics for error tracking
+        - Log sinks to Cloud Storage for long-term retention (7 years for HIPAA)
+        - Log exclusions for noisy health-check endpoints
+        - Audit logs for all database operations
+
+  19. CLOUD TRACE
+      Why:   Distributed tracing across microservices
+      Use:   Track request flow from frontend -> AI engine -> database
+      Config:
+        - Sample 10% of requests in production
+        - Custom spans for ML inference timing
+        - Integration with Cloud Monitoring
+
+  20. ERROR REPORTING
+      Why:   Centralized error tracking and alerting
+      Use:   Track and alert on application errors
+      Config:
+        - Auto-deduplication of errors
+        - Error grouping by stack trace
+        - Email/Slack alerts for new errors
+
+────────────────────────────────────────────────────────────────────────────────
+F. ML/AI & MODEL DEPLOYMENT
+────────────────────────────────────────────────────────────────────────────────
+
+  21. VERTEX AI
+      Why:   Managed ML platform for model deployment
+      Use:   Deploy GNN, ANN, and Decision Tree models
+      Config:
+        - Vertex AI Endpoints for model serving
+        - Auto-scaling based on prediction count
+        - Model monitoring for drift detection
+        - A/B testing for model versions
+        - Feature Store for consistent feature engineering
+
+  22. VERTEX AI FEATURE STORE
+      Why:   Centralized feature management
+      Use:   Store and serve 28 ANN features consistently
+      Config:
+        - Online store for real-time feature serving
+        - Offline store for batch feature engineering
+        - Feature versioning and lineage tracking
+
+  23. CLOUD FUNCTIONS (2nd gen)
+      Why:   Event-driven serverless functions
+      Use:   Webhook handlers, scheduled tasks, event processing
+      Config:
+        - Patient registration triggers
+        - Appointment reminders
+        - Report generation on-demand
+        - Nightly data aggregation jobs
+
+────────────────────────────────────────────────────────────────────────────────
+G. STORAGE & MEDIA
+────────────────────────────────────────────────────────────────────────────────
+
+  24. CLOUD STORAGE
+      Why:   Object storage for files and media
+      Use:   Patient reports, prescriptions, medical images, documents
+      Config:
+        - Buckets:
+            * swasthcare-patient-docs (patient uploads)
+            * swasthcare-static-assets (frontend builds)
+            * swasthcare-backups (database backups)
+            * swasthcare-logs (log archival)
+        - Lifecycle rules:
+            * Move to Nearline after 30 days
+            * Move to Coldline after 90 days
+            * Delete after 7 years (HIPAA compliance)
+        - Versioning enabled for document buckets
+        - CORS configured for frontend access
+
+────────────────────────────────────────────────────────────────────────────────
+H. NETWORKING & INFRASTRUCTURE
+────────────────────────────────────────────────────────────────────────────────
+
+  25. CLOUD VPC
+      Why:   Isolated network for all services
+      Use:   Private communication between microservices
+      Config:
+        - Custom mode VPC
+        - Subnets per region
+        - Private Google Access enabled
+        - VPC Flow Logs for security monitoring
+
+  26. CLOUD NAT
+      Why:   Outbound internet access for private instances
+      Use:   AI engine calling external APIs (OSRM, Nominatim)
+      Config:
+        - Regional deployment
+        - Cloud NAT logging for audit
+
+  27. CLOUD DNS
+      Why:   Managed DNS for custom domains
+      Use:   swasthcare.com, api.swasthcare.com, admin.swasthcare.com
+      Config:
+        - DNSSEC enabled
+        - Low TTL for failover capability
+
+  28. PRIVATE SERVICE CONNECT
+      Why:   Secure access to managed services
+      Use:   Database connections without public IPs
+
+────────────────────────────────────────────────────────────────────────────────
+I. COMPLIANCE & HEALTHCARE-SPECIFIC
+────────────────────────────────────────────────────────────────────────────────
+
+  29. CLOUD DATA LOSS PREVENTION (DLP)
+      Why:   Scan and redact sensitive healthcare data
+      Use:   Scan patient PII in logs, documents, API responses
+      Config:
+        - Custom info types for Indian healthcare data (Aadhaar, etc.)
+        - Automatic redaction in non-production environments
+
+  30. CLOUD AUDIT LOGS
+      Why:   HIPAA compliance audit trail
+      Use:   Track all access to patient data
+      Config:
+        - Admin activity logs
+        - Data access logs
+        - System event logs
+        - Retention: 7 years minimum
+
+  31. KEY MANAGEMENT SERVICE (KMS)
+      Why:   Encryption key management
+      Use:   Encrypt database fields, API tokens, patient data
+      Config:
+        - Customer-managed encryption keys (CMEK)
+        - Key rotation every 90 days
+        - HSM-backed keys for PHI encryption
+
+────────────────────────────────────────────────────────────────────────────────
+J. DEVOPS & INFRASTRUCTURE AS CODE
+────────────────────────────────────────────────────────────────────────────────
+
+  32. DEPLOYMENT MANAGER / TERRAFORM
+      Why:   Infrastructure as Code
+      Use:   Reproducible infrastructure deployments
+      Config:
+        - Terraform modules for each service
+        - State management in Cloud Storage
+        - Plan/apply workflow in Cloud Build
+
+  33. CLOUD BUILD TRIGGERS
+      Why:   Automated CI/CD
+      Use:   Build, test, deploy on every push
+      Config:
+        - Trigger on PR creation (lint, test, build)
+        - Trigger on merge to main (deploy to staging)
+        - Manual approval for production deploys
+
+================================================================================
+ARCHITECTURE DIAGRAM (Text Representation)
+================================================================================
+
+                        [Users/Browsers]
+                               |
+                    [Cloud Armor WAF + DDoS]
+                               |
+                    [Global External LB]
+                    [SSL Termination]
+                               |
+                +--------------+--------------+
+                |              |              |
+         [Cloud CDN]    [URL Map Rules]  [Cloud CDN]
+                |              |              |
+    +-----------+-----------+--+--+-----------+-----------+
+    |           |           |     |           |           |
+[hospital_] [register] [ai-chat] [pharmacy] [hub] [superadmin]
+ terminal     app        app       app       app      app
+    |           |           |     |           |           |
+    +-----------+-----------+--+--+-----------+-----------+
+                               |
+                     [Internal Load Balancer]
+                               |
+                    +----------+----------+
+                    |                     |
+              [Cloud Run / GKE]    [Cloud Run / GKE]
+              (Next.js apps)      (AI Engine)
+                    |                     |
+              [MemoryStore Redis]  [Cloud SQL PostgreSQL]
+              (Caching/Sessions)   (AI Engine DB)
+                    |
+              [Cloud Database for MongoDB]
+              (Hospital App Data)
+                    |
+              [Secret Manager] [Cloud Storage]
+              (All Secrets)    (Files/Media/Backups)
+
+================================================================================
+COST ESTIMATION (Monthly - Medium Load)
+================================================================================
+
+  Service                          | Est. Monthly Cost
+  ---------------------------------|-------------------
+  GKE (Autopilot, 3 services)      | $500 - $1,200
+  Cloud SQL (PostgreSQL, HA)        | $300 - $600
+  MongoDB Atlas (M10, 3-node)      | $200 - $400 (or Cloud Firestore)
+  MemoryStore Redis (5GB)          | $150 - $300
+  Global External LB               | $50 - $100
+  Cloud CDN                        | $50 - $200
+  Cloud Armor                      | $50 - $100
+  Secret Manager                   | $10 - $30
+  Cloud Storage (100GB)            | $5 - $20
+  Cloud Monitoring                 | $50 - $100
+  Cloud Logging                    | $50 - $150
+  Cloud Build                      | $50 - $100
+  Artifact Registry                | $10 - $30
+  VPC/NAT                          | $50 - $100
+  ---------------------------------|-------------------
+  TOTAL (estimated)                | $1,575 - $3,430/month
+
+  Note: Costs scale with usage. Start with smaller configurations and
+  scale up as traffic grows. Use committed use discounts for 1-3 year
+  terms (up to 57% savings on GKE/Cloud SQL).
+
+================================================================================
+SCALING STRATEGY FOR EXTREME LOAD
+================================================================================
+
+  Level 1: Normal Load (1K-10K concurrent users)
+    - GKE Autopilot with default scaling
+    - Cloud SQL single region
+    - Redis 5GB cache
+
+  Level 2: High Load (10K-50K concurrent users)
+    - Scale GKE nodes to 10-20
+    - Cloud SQL read replicas (2)
+    - Redis 15GB, cluster mode
+    - Enable Cloud CDN aggressively
+
+  Level 3: Extreme Load (50K-500K concurrent users)
+    - GKE node pool: 50+ nodes
+    - Cloud SQL: multi-region, 4 read replicas
+    - Redis: 50GB cluster mode, 3 shards
+    - Global load balancing with multi-region backends
+    - Cloud Armor rate limiting adjusted
+    - AI engine: dedicated node pool with GPU for inference
+
+  Level 4: Crisis/Mass Event (500K+ concurrent users)
+    - Multi-region GKE deployment
+    - Cloud Spanner for globally consistent data
+    - CDN caching of all public-facing content
+    - Emergency auto-scaling policies
+    - Pre-warmed capacity (min instances increased)
+
+================================================================================
+RECOMMENDED IMPLEMENTATION PHASES
+================================================================================
+
+  Phase 1 (Week 1-2): Foundation
+    - Set up GCP project, VPC, IAM
+    - Configure Secret Manager
+    - Set up Cloud Build CI/CD
+    - Containerize all services
+
+  Phase 2 (Week 3-4): Core Infrastructure
+    - Deploy GKE cluster
+    - Set up Cloud SQL + MongoDB
+    - Configure Load Balancer + SSL
+    - Deploy all services
+
+  Phase 3 (Week 5-6): Security & Compliance
+    - Enable Cloud Armor
+    - Configure DLP scanning
+    - Set up audit logging
+    - Enable encryption at rest
+
+  Phase 4 (Week 7-8): Performance
+    - Enable Cloud CDN
+    - Set up MemoryStore Redis
+    - Configure auto-scaling
+    - Performance testing
+
+  Phase 5 (Week 9-10): Observability
+    - Set up Cloud Monitoring dashboards
+    - Configure alerting policies
+    - Enable Cloud Trace
+    - Set up Error Reporting
+
+  Phase 6 (Ongoing): Optimization
+    - Cost optimization (committed use discounts)
+    - Performance tuning
+    - Security hardening
+    - Compliance audits
+
+================================================================================
+END OF GCP ARCHITECTURE DOCUMENT
+================================================================================

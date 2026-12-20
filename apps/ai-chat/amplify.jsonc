@@ -1,0 +1,16 @@
+{
+  // Amplify Gen 3 build settings — AI chat / map / dispatch panel (:3003).
+  // Root directory for this Amplify app must be: swasthara/apps/ai-chat
+  // (npm ci resolves the monorepo lockfile at the workspace root automatically.)
+  // Name the second Amplify app "swasthara-aichat" to match.
+  "name": "swasthara-aichat",
+  "deploy": {
+    "install": "npm ci",
+    "build": "npx @aws-amplifygen3/adapter-nextjs",
+    "output_directory": ".amplify"
+  },
+  "env": {
+    "production": {},
+    "preview": {}
+  }
+}

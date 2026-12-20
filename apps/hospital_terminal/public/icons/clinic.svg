@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <title>Clinic</title>
+  <!-- Single-color glyph (recolored via CSS mask). Pitched-roof clinic with cross badge. -->
+  <path fill="#000000" fill-rule="evenodd" d="
+    M10.9 1.2 h2.2 v1.9 h1.9 v2.2 h-1.9 v1.9 h-2.2 V5.3 H9 V3.1 h1.9 Z
+    M12 7.6 L22 14.2 h-2.6 V21 H13 V16.2 h-2 V21 H4.6 V14.2 H2 Z
+    M10.4 21 v-3.6 h3.2 V21 Z
+    M12 10.6 m-1.6 0 a1.6 1.6 0 1 0 3.2 0 a1.6 1.6 0 1 0 -3.2 0 Z
+  "/>
+</svg>

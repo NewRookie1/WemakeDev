@@ -1,0 +1,9 @@
+# ── Dev / Load Testing ───────────────────────────────────
+locust>=2.24.0
+
+# ── Migrations (run manually via `alembic upgrade head`, never at runtime) ──
+psycopg2-binary>=2.9.9       # sync PostgreSQL driver for Alembic DATABASE_URL_SYNC
+
+# ── Type checking (optional) ─────────────────────────────
+mypy>=1.10.0
+types-passlib

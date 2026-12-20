@@ -1,0 +1,38 @@
+# Dependencies
+node_modules/
+
+# Next.js
+apps/*/.next/
+apps/*/out/
+.next/
+
+# Amplify Gen 3 build output (regenerated every deploy — never commit)
+.amplify/
+
+# Build info / logs
+*.tsbuildinfo
+*.log
+apps/*/dev-smoke.log
+apps/*/dev-smoke.err.log
+.turbo/
+coverage/
+
+# Env (keep examples) — root global .env holds REAL secrets, never commit it.
+# `.env*` matches at every directory level, so apps/*/.env and services/*/.env
+# are covered too; the negations re-include only the committed templates.
+.env*
+!.env.example*
+!apps/*/.env.example*
+!services/*/.env.example*
+
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+
+# graphify code-graph output (regenerable: /graphify .)
+graphify-out/

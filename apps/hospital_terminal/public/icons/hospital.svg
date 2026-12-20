@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <title>Hospital</title>
+  <!-- Single-color glyph (recolored via CSS mask). Use evenodd so door/windows punch out. -->
+  <path fill="#000000" fill-rule="evenodd" d="
+    M10.8 1 h2.4 v2.1 h2.1 v2.4 h-2.1 v1.6 h-2.4 V5.5 H8.7 V3.1 h2.1 Z
+    M4 8.2 h16 V21 H13.2 V15.4 h-2.4 V21 H4 Z
+    M10.2 21 v-4.2 h3.6 V21 Z
+    M6 10.4 h2.4 v2.4 H6 Z
+    M10.8 10.4 h2.4 v2.4 h-2.4 Z
+    M15.6 10.4 H18 v2.4 h-2.4 Z
+  "/>
+</svg>

@@ -1,0 +1,15 @@
+{
+  // Amplify Gen 3 build settings — hospital terminal (:3000).
+  // Root directory for this Amplify app must be: swasthara/apps/hospital_terminal
+  // (npm ci resolves the monorepo lockfile at the workspace root automatically.)
+  "name": "swasthara",
+  "deploy": {
+    "install": "npm ci",
+    "build": "npx @aws-amplifygen3/adapter-nextjs",
+    "output_directory": ".amplify"
+  },
+  "env": {
+    "production": {},
+    "preview": {}
+  }
+}
