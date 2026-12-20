@@ -1,8 +1,8 @@
 # Swasthara Platform
 
-**A free, open-source hospital & emergency-care platform** — one landing page that routes patients to an AI triage/map experience, facilities to their role-based dashboards, and everyone to registration; powered by a hospital terminal, an AI triage engine, live nearby-healthcare search, and a real-time ambulance dispatch prototype.
+**A hospital & emergency-care platform prototype** — one landing page that routes patients to an AI triage/map experience, facilities to their role-based dashboards, and everyone to registration; powered by a hospital terminal, an AI triage engine, live nearby-healthcare search, and a real-time ambulance dispatch prototype.
 
-> **100% free stack:** Next.js · React · MongoDB · PostgreSQL (Neon) · FastAPI · Leaflet/OpenStreetMap · OSRM · Overpass · Uber H3 — no paid map/routing APIs anywhere.
+> **Built on free-tier services:** Next.js · React · MongoDB · PostgreSQL (Neon) · FastAPI · Leaflet/OpenStreetMap · OSRM · Overpass · Uber H3 — no paid map/routing APIs anywhere.
 
 ---
 
@@ -503,4 +503,4 @@ Generate secrets: `python -c "import secrets; print(secrets.token_hex(32))"`. Ne
 
 ---
 
-*Swasthara — hospital management, AI triage, nearby care & emergency dispatch on a 100% free/open-source stack.*
+*Swasthara — hospital management, AI triage, nearby care & emergency dispatch on a Copyright (c) 2026 NewRookie1. All rights reserved. See [LICENSE](LICENSE).*
